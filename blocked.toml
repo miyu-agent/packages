@@ -6,3 +6,17 @@
 [[blocked]]
 id = "my-package"
 reason = "写包模板（miyu-agent/miyu-package-template）里的占位编号：忘了改名就发版的不收"
+
+# 2026-11-30：终端、网页改名以前的旧编号。两个仓库最新的正式 Release 还是改名以前的 0.1.0，收录照它收进旧编号，
+# 和装着的新编号 tui、webui 对不上：「下载软件」里显示没装，点安装又被 tui 命令占着拒掉。正式版给两个仓库打新标签以前先拉黑。
+[[blocked]]
+id = "miyu-tui"
+reason = "终端界面改名以前的旧编号，现在是 tui"
+
+[[blocked]]
+id = "miyu-webui"
+reason = "网页界面改名以前的旧编号，现在是 webui"
+
+[[blocked]]
+id = "miyu-tui-theme-ascii"
+reason = "终端 ASCII 主题改名以前的旧编号"
