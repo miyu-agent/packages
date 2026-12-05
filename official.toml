@@ -37,4 +37,5 @@ repos = [
     "miyu-agent/miyu-voice",
     "miyu-agent/miyu-deepseek-tools",
     "SHORiN-KiWATA/miyu-kb-shorinwiki",
+    "miyu-agent/persona-miyu",
 ]
