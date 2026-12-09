@@ -1,5 +1,6 @@
 # Package ids belong to the first repository that published them, for good (design 37, section 3).
 [names]
+acp = "github.com/mytianyi0712/miyu-acp"
 ai-draw = "github.com/miyu-agent/miyu-scripts-ai-draw"
 antigravity = "github.com/SHORiN-KiWATA/miyu-antigravity"
 archwiki-query = "github.com/miyu-agent/miyu-scripts-archwiki-query"
@@ -42,6 +43,7 @@ persona-miyu = "github.com/miyu-agent/persona-miyu"
 reddit-search = "github.com/miyu-agent/miyu-scripts-reddit-search"
 render = "github.com/miyu-agent/miyu-render"
 say = "github.com/miyu-agent/miyu-voice"
+shorin-live = "github.com/yxxbc/miyu-shorin-live"
 shorin-niri-use = "github.com/SHORiN-KiWATA/miyu-skills-shorin-niri-use"
 tarot = "github.com/miyu-agent/miyu-scripts-tarot"
 travel-planner = "github.com/miyu-agent/miyu-skills-travel-planner"
