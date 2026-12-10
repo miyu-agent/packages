@@ -37,4 +37,5 @@ repos = [
     "miyu-agent/miyu-deepseek-tools",
     "SHORiN-KiWATA/miyu-kb-shorinwiki",
     "miyu-agent/persona-miyu",
+    "miyu-agent/git-coauthor",
 ]
