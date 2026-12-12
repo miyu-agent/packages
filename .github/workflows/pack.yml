@@ -29,6 +29,10 @@ on:
         description: 是 tag 的时候传进 Release；不传的放进这一趟的产物。
         type: boolean
         default: true
+      draft:
+        description: 新建 Release 时是否先存为草稿，等全部平台齐全后再由调用方公开。
+        type: boolean
+        default: false
       miyu-rev:
         description: 用核心仓库的哪一版 miyu 打；不写的照软件源仓库根目录的 miyu-rev，和收录同一版。
         type: string
@@ -96,9 +100,15 @@ jobs:
         if: inputs.upload && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_DRAFT: ${{ inputs.draft }}
         run: |
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "" || true
-          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/out/*.miyu --clobber
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            draft_flag=()
+            if [ "$RELEASE_DRAFT" = true ]; then draft_flag+=(--draft); fi
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "" "${draft_flag[@]}" || true
+          fi
+          # 版本不可变（核心设计 74 第三节，施工 IR-0）：已发布的同版本产物禁止覆盖，不用 --clobber。
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/out/*.miyu
       - name: 放进产物
         if: ${{ !(inputs.upload && github.ref_type == 'tag') }}
         uses: actions/upload-artifact@v4
