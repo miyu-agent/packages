@@ -1,6 +1,6 @@
 # 收录（核心仓库设计 37 第三节第 4 条）：照四份规则收各仓库最新的 Release，写 index.json、签名，和 stats.json（下载次数，
 # 设计 54，不签名）一起发到 Pages。
-# 每十五分钟一次；改了规则、手动触发也跑。names.toml 新占的编号由这里写回 main。
+# 每十五分钟一次；改了规则、手动触发也跑。没变的包文件不再下载（设计 54 第六节）：不然每趟都给每个文件的下载次数加一。names.toml 新占的编号由这里写回 main。
 name: collect
 
 on:
@@ -46,11 +46,12 @@ jobs:
           rustup toolchain install 1.97.0 --profile minimal
           cargo +1.97.0 install --locked --git https://github.com/miyu-agent/miyu --rev "$MIYU_REV" miyu-source --bin miyu-index
       # 上一份 index.json、stats.json（核心仓库设计 54）：沿用每个包的上线时刻、问不成的下载次数，攒最近 8 天的下载次数算趋势。
-      # 还没有的（404）从这一次算起；别的错（Pages 一时连不上）整趟不发，省得上线时刻全被冲成今天。
+      # collect.json 和上一份的图标（设计 54 第六节，施工 DL-4）：没变的包文件照上一份沿用、不再下载，GitHub 不再把收录算进下载次数。
+      # 还没有的（404）从这一次算起；别的错（Pages 一时连不上）整趟不发，省得上线时刻全被冲成今天。图标取不到的只是那个包这趟重下。
       - name: 取上一份
         run: |
           mkdir -p site
-          for file in index.json stats.json; do
+          for file in index.json stats.json collect.json; do
             code=$(curl -sSL --retry 3 -o "site/$file" -w '%{http_code}' "https://miyu-agent.github.io/packages/$file" || echo 000)
             case "$code" in
               200) echo "$file: last one fetched" ;;
@@ -58,6 +59,20 @@ jobs:
               *) echo "::error::$file: HTTP $code"; exit 1 ;;
             esac
           done
+          # 上一份索引的签名验不过的不沿用（去掉 collect.json 就是全部重下）：沿用的条目会被这一趟重新签名，不能把没签过的内容带进来。
+          if [ -f site/index.json ] && [ -f site/collect.json ]; then
+            if curl -sSfL --retry 3 -o site/index.json.sig https://miyu-agent.github.io/packages/index.json.sig && miyu-index verify site/index.json; then
+              echo "last index: signature good"
+            else
+              echo "::warning::last index: signature not verified, nothing is reused this run"
+              rm -f site/collect.json
+            fi
+          fi
+          if [ -f site/index.json ]; then
+            { jq -r '.packages[].logo.path // empty' site/index.json | grep -E '^logos/[0-9a-f]{64}\.(png|webp)$' || true; } | while read -r logo; do
+              curl -sSfL --retry 3 --create-dirs -o "site/$logo" "https://miyu-agent.github.io/packages/$logo" || rm -f "site/$logo"
+            done
+          fi
       # --github：照各包仓库的全部发布数下载次数（令牌只从 secrets 取，miyu-index 只发给 API，不印出来）。
       - name: 收
         env:

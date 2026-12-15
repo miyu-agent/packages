@@ -1,5 +1,6 @@
 # 作者的打包模板（核心仓库设计 37 第二节第 4 条）：在包自己的仓库里打 tag 时调用，照 Miyu 装包的那一套查清单、打成
 # .miyu、传进这个 tag 的 Release。tag 去掉开头的 v 要和清单的 version 一样。用法见本仓库 README。
+# 新一些的 miyu 打包时在旁边多写一份元数据 <包文件名>.json（核心施工 DL-4）：官方仓库的收录只读它、不下载包文件，一起传。
 name: pack
 
 on:
@@ -108,10 +109,19 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "" "${draft_flag[@]}" || true
           fi
           # 版本不可变（核心设计 74 第三节，施工 IR-0）：已发布的同版本产物禁止覆盖，不用 --clobber。
+          # 先传元数据、再传包文件：收录只看 .miyu 旁边的元数据，只有元数据的不看，只有包文件的照旧下载现读。
+          # 打包用的核心还不会写元数据（作者钉了旧的 miyu-rev）的时候没有 *.miyu.json，只传包文件。
+          shopt -s nullglob
+          metas=("$RUNNER_TEMP"/out/*.miyu.json)
+          if [ ${#metas[@]} -gt 0 ]; then
+            gh release upload "$GITHUB_REF_NAME" "${metas[@]}"
+          fi
           gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/out/*.miyu
       - name: 放进产物
         if: ${{ !(inputs.upload && github.ref_type == 'tag') }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.package }}-${{ runner.os }}-${{ runner.arch }}${{ inputs.target != '' && format('-{0}', inputs.target) || '' }}
-          path: ${{ runner.temp }}/out/*.miyu
+          path: |
+            ${{ runner.temp }}/out/*.miyu
+            ${{ runner.temp }}/out/*.miyu.json
